@@ -1,0 +1,457 @@
+# GPT-5.4原生电脑操作性能优化配置文件
+# 版本：v1.0 | 创建时间：2026年3月18日
+# 描述：本配置文件提供GPT-5.4原生电脑操作的性能调优参数
+# 可根据具体任务类型和工作环境调整参数值
+
+# ====================
+# 基础API配置
+# ====================
+
+api:
+  # OpenAI API端点
+  base_url: "https://api.openai.com/v1"
+  
+  # 认证信息（建议通过环境变量设置，此处仅为示例）
+  api_key: "${OPENAI_API_KEY}"  # 从环境变量读取
+  
+  # 超时设置（单位：秒）
+  timeout: 60
+  connect_timeout: 10
+  read_timeout: 30
+  
+  # 重试策略
+  max_retries: 3
+  retry_delay: 2  # 重试间隔（秒）
+  retry_backoff_factor: 1.5  # 指数退避因子
+
+# ====================
+# 模型选择与参数配置
+# ====================
+
+model:
+  # 模型选择（根据任务复杂度选择）
+  # 可选值：
+  # - gpt-5.4-turbo: 响应速度快，适合简单任务
+  # - gpt-5.4-pro: 推理能力强，适合复杂任务
+  # - gpt-5.4-thinking: 深度思考模式，适合需要周密规划的任务
+  name: "gpt-5.4-turbo"
+  
+  # 上下文窗口大小（单位：Token）
+  # 根据任务需求调整，过大可能增加成本，过小可能丢失重要信息
+  max_context_tokens: 1000000  # GPT-5.4支持最大100万Token
+  
+  # 生成参数
+  generation:
+    max_tokens: 4096  # 单次生成最大Token数
+    temperature: 0.1  # 温度参数（0-2）
+    # temperature调优指南：
+    # - 0.0-0.2: 确定性高，适合精确操作任务
+    # - 0.2-0.5: 平衡性，适合创意与操作混合任务
+    # - 0.5-0.8: 创造性高，适合创意设计任务
+    # - 0.8-1.2: 随机性强，适合探索性任务
+    top_p: 0.95  # 核心采样概率
+    frequency_penalty: 0.0  # 频率惩罚（-2到2）
+    presence_penalty: 0.0  # 存在惩罚（-2到2）
+    
+  # 思维链配置（仅对thinking模式有效）
+  thinking:
+    max_iterations: 10  # 最大思考迭代次数
+    exploration_factor: 0.3  # 探索因子（0-1）
+    confidence_threshold: 0.8  # 置信度阈值（0-1）
+
+# ====================
+# 视觉-动作闭环配置
+# ====================
+
+computer_use:
+  # 截图配置
+  screenshot:
+    quality: 85  # 截图质量（1-100）
+    # 质量调优指南：
+    # - 50-70: 快速响应，适合简单界面识别
+    # - 70-85: 平衡质量与速度，适合一般任务
+    # - 85-95: 高质量识别，适合复杂界面或小元素
+    # - 95-100: 最高质量，适合精确操作，但响应较慢
+    
+    format: "png"  # 图片格式（png/jpeg）
+    compression_level: 6  # PNG压缩级别（0-9）
+    
+    # 截图区域（如不指定则截全屏）
+    region:
+      enabled: false
+      x: 0
+      y: 0
+      width: 1920
+      height: 1080
+    
+    # 定时截图间隔（单位：秒）
+    interval: 0.5  # 0表示不自动截图
+    
+  # 动作执行配置
+  action:
+    # 鼠标操作参数
+    mouse:
+      speed: "normal"  # 鼠标移动速度（slow/normal/fast）
+      acceleration: 1.2  # 加速度因子
+      click_delay: 0.1  # 点击延迟（秒）
+      double_click_interval: 0.3  # 双击间隔（秒）
+      
+    # 键盘操作参数
+    keyboard:
+      typing_speed: "normal"  # 输入速度（slow/normal/fast）
+      key_delay: 0.05  # 按键延迟（秒）
+      special_keys_delay: 0.1  # 特殊键延迟（秒）
+      
+  # 操作规划配置
+  planning:
+    max_steps: 10  # 最大操作步数
+    # 步数调优指南：
+    # - 5-10: 适合简单任务，减少思考时间
+    # - 10-20: 适合中等复杂度任务
+    # - 20-50: 适合复杂工作流
+    
+    backtracking_enabled: true  # 是否启用回溯
+    backtracking_max_depth: 3  # 最大回溯深度
+    
+    # 容错配置
+    error_tolerance:
+      max_retries: 3  # 单步最大重试次数
+      retry_delay: 1  # 重试延迟（秒）
+      fallback_strategy: "adaptive"  # 备用策略（adaptive/skip/abort）
+
+# ====================
+# 任务类型特定配置
+# ====================
+
+task_profiles:
+  # 财务报告生成配置
+  financial_report:
+    inherit: "base"
+    model:
+      name: "gpt-5.4-pro"
+      generation:
+        temperature: 0.1
+        max_tokens: 8192
+    computer_use:
+      screenshot:
+        quality: 90
+      planning:
+        max_steps: 15
+        
+  # PPT制作配置
+  ppt_creation:
+    inherit: "base"
+    model:
+      name: "gpt-5.4-turbo"
+      generation:
+        temperature: 0.2
+        max_tokens: 4096
+    computer_use:
+      screenshot:
+        quality: 85
+      planning:
+        max_steps: 12
+        
+  # 邮件处理配置
+  email_processing:
+    inherit: "base"
+    model:
+      name: "gpt-5.4-turbo"
+      generation:
+        temperature: 0.15
+        max_tokens: 2048
+    computer_use:
+      screenshot:
+        quality: 80
+      planning:
+        max_steps: 8
+        
+  # 代码审查配置
+  code_review:
+    inherit: "base"
+    model:
+      name: "gpt-5.4-thinking"
+      generation:
+        temperature: 0.05
+        max_tokens: 16384
+    computer_use:
+      screenshot:
+        quality: 95
+      planning:
+        max_steps: 20
+
+# ====================
+# 性能监控与日志配置
+# ====================
+
+monitoring:
+  # 性能指标收集
+  metrics:
+    enabled: true
+    collection_interval: 30  # 收集间隔（秒）
+    
+    # 需要收集的指标
+    collect:
+      - "api_latency"
+      - "task_completion_time"
+      - "success_rate"
+      - "token_usage"
+      - "error_rate"
+      
+  # 日志配置
+  logging:
+    level: "INFO"  # 日志级别（DEBUG/INFO/WARNING/ERROR）
+    # 级别说明：
+    # - DEBUG: 详细调试信息，包括每个步骤的执行细节
+    # - INFO: 一般运行信息，适合生产环境
+    # - WARNING: 警告信息，不影响运行但需注意
+    # - ERROR: 错误信息，任务可能失败
+    
+    output:
+      console: true  # 控制台输出
+      file: true  # 文件输出
+      file_path: "logs/gpt5.4_automation.log"
+      
+    # 日志格式
+    format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+    
+  # 告警配置
+  alerts:
+    enabled: true
+    
+    # 告警条件
+    conditions:
+      - metric: "error_rate"
+        operator: ">"
+        threshold: 0.1  # 错误率超过10%
+        action: "notify"
+        
+      - metric: "api_latency"
+        operator: ">"
+        threshold: 10  # API延迟超过10秒
+        action: "throttle"
+        
+      - metric: "success_rate"
+        operator: "<"
+        threshold: 0.8  # 成功率低于80%
+        action: "pause_and_review"
+
+# ====================
+# 资源优化配置
+# ====================
+
+resource_optimization:
+  # 批处理配置
+  batching:
+    enabled: true
+    max_batch_size: 10  # 最大批处理任务数
+    batch_timeout: 30  # 批处理超时时间（秒）
+    
+  # 缓存配置
+  caching:
+    enabled: true
+    cache_ttl: 3600  # 缓存过期时间（秒）
+    
+    # 缓存策略
+    strategy: "lru"  # LRU缓存淘汰策略
+    max_cache_size: 1000  # 最大缓存条目数
+    
+  # 并发控制
+  concurrency:
+    max_workers: 5  # 最大并发工作线程数
+    queue_size: 100  # 任务队列大小
+    
+  # 成本优化
+  cost_optimization:
+    enabled: true
+    
+    # Token使用优化
+    token_optimization:
+      compress_prompts: true  # 压缩提示词
+      reuse_context: true  # 复用上下文
+      truncate_unnecessary: true  # 截断不必要内容
+      
+    # 模型选择策略
+    model_selection_strategy: "adaptive"
+    # 策略说明：
+    # - fixed: 始终使用指定模型
+    # - adaptive: 根据任务复杂度自动选择
+    # - cost_first: 优先选择低成本模型
+    
+    # 自适应选择阈值
+    adaptive_thresholds:
+      simple_tasks: "gpt-5.4-turbo"
+      medium_tasks: "gpt-5.4-pro"
+      complex_tasks: "gpt-5.4-thinking"
+
+# ====================
+# 安全与合规配置
+# ====================
+
+security:
+  # 数据隐私
+  data_privacy:
+    anonymize_screenshots: true  # 截图匿名化
+    mask_sensitive_data: true  # 掩码敏感数据
+    
+    # 敏感数据类型
+    sensitive_data_types:
+      - "personal_identification"
+      - "financial_information"
+      - "medical_records"
+      - "confidential_business"
+      
+  # 操作权限
+  permissions:
+    # 允许的操作类型
+    allowed_actions:
+      - "click"
+      - "type"
+      - "scroll"
+      - "drag"
+      
+    # 禁止的操作类型
+    prohibited_actions:
+      - "system_shutdown"
+      - "file_delete"
+      - "registry_edit"
+      - "network_config"
+      
+  # 审计日志
+  audit:
+    enabled: true
+    log_all_actions: true  # 记录所有操作
+    retention_days: 90  # 保留天数
+
+# ====================
+# 故障恢复配置
+# ====================
+
+recovery:
+  # 检查点配置
+  checkpoint:
+    enabled: true
+    interval: 5  # 检查点间隔（操作步数）
+    
+  # 自动恢复策略
+  auto_recovery:
+    enabled: true
+    
+    # 恢复策略
+    strategies:
+      - type: "retry"  # 重试当前步骤
+        max_attempts: 3
+        
+      - type: "skip"  # 跳过当前步骤
+        conditions:
+          - "element_not_found"
+          - "timeout_exceeded"
+          
+      - type: "rollback"  # 回退到上一个检查点
+        max_rollback_steps: 10
+        
+  # 人工干预配置
+  manual_intervention:
+    enabled: true
+    notification_method: "email"  # 通知方式
+    escalation_timeout: 300  # 升级超时时间（秒）
+
+# ====================
+# 环境特定配置
+# ====================
+
+environments:
+  # 开发环境配置
+  development:
+    api:
+      timeout: 120  # 开发环境可设置更长超时
+      
+    monitoring:
+      logging:
+        level: "DEBUG"  # 开发环境使用详细日志
+        
+    security:
+      audit:
+        enabled: false  # 开发环境可关闭审计
+        
+  # 测试环境配置
+  testing:
+    api:
+      base_url: "https://api.test.openai.com/v1"
+      
+    computer_use:
+      action:
+        mouse:
+          speed: "slow"  # 测试环境使用慢速操作
+          
+    resource_optimization:
+      batching:
+        enabled: false  # 测试环境关闭批处理
+        
+  # 生产环境配置
+  production:
+    api:
+      timeout: 30  # 生产环境需要快速响应
+      
+    monitoring:
+      alerts:
+        enabled: true  # 生产环境启用告警
+        
+    security:
+      audit:
+        enabled: true
+        retention_days: 365  # 生产环境保留更长时间
+        
+    resource_optimization:
+      concurrency:
+        max_workers: 10  # 生产环境使用更多工作线程
+
+# ====================
+# 配置使用说明
+# ====================
+
+"""
+配置调优最佳实践：
+
+1. 根据任务类型选择配置文件
+   - 简单任务：使用task_profiles中对应配置或base配置
+   - 复杂任务：使用thinking模式并适当增加max_steps
+   
+2. 性能优化要点
+   - 截图质量：根据界面复杂度调整，简单界面使用80，复杂界面使用90+
+   - 温度参数：精确操作使用0.1-0.2，创意任务使用0.3-0.5
+   - 批处理：相似任务使用批处理提高效率
+   
+3. 成本控制策略
+   - 使用自适应模型选择
+   - 启用Token优化选项
+   - 设置合理的上下文长度
+   
+4. 安全合规
+   - 生产环境必须启用审计日志
+   - 敏感数据处理需启用匿名化
+   - 限制高风险操作权限
+
+环境变量设置示例：
+export OPENAI_API_KEY="sk-..."
+export ENVIRONMENT="production"
+export LOG_LEVEL="INFO"
+
+Python代码中使用示例：
+import yaml
+import os
+
+# 加载配置文件
+with open('gpt5.4-performance-tuning.yaml', 'r') as f:
+    config = yaml.safe_load(f)
+    
+# 根据环境选择配置
+env = os.getenv('ENVIRONMENT', 'development')
+env_config = config['environments'][env]
+
+# 合并基础配置和环境配置
+final_config = {**config, **env_config}
+
+注意：本配置文件仅为示例，实际使用时请根据具体需求调整参数值。
+定期审查和更新配置以适应业务变化和技术发展。
+"""
